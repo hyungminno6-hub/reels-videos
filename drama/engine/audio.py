@@ -1,6 +1,6 @@
 import asyncio,subprocess,json,wave,numpy as np,edge_tts
 R=48000;S=json.load(open("story.json"))
-VO={"cat":("ko-KR-SunHiNeural","+12%","+28Hz"),"in":("ko-KR-SunHiNeural","-4%","+18Hz"),"boss":("ko-KR-InJoonNeural","-14%","-22Hz"),"rab":("ko-KR-HyunsuMultilingualNeural","+10%","+14Hz")}
+VO={"cat":("ko-KR-SunHiNeural","+12%","+28Hz"),"in":("ko-KR-SunHiNeural","-4%","+18Hz"),"boss":("ko-KR-InJoonNeural","-14%","-22Hz"),"rab":("ko-KR-HyunsuMultilingualNeural","+10%","+14Hz"),"chef":("ko-KR-HyunsuMultilingualNeural","+4%","-20Hz")}
 async def go():
     await asyncio.gather(*[edge_tts.Communicate(s.get("say",s["text"]),VO[s["who"]][0],rate=VO[s["who"]][1],pitch=VO[s["who"]][2]).save(s["id"]+".mp3") for s in S if "who" in s])
 asyncio.run(go());t=.15;P=[];T=[]
@@ -43,7 +43,7 @@ def sfx(n,s):
     if n=="creak":q=q_(1.5);add(fx,s,.05*np.sign(np.sin(2*np.pi*(70+40*np.sin(q*3))*q))*np.sin(np.pi*q/1.5)*(.5+.5*np.sin(2*np.pi*9*q)))
 for s,x in zip(S,T):
     if "sfx" in s:
-        at={"c2":x["e"]+.05,"c6":x["e"]+.05,"env":x["s"]+.7}.get(s["id"],x["s"]);sfx(s["sfx"],at)
+        at={"c2":x["e"]+.05,"c6":x["e"]+.05,"env":x["s"]+.7}.get(s["id"],x["s"]) if "at" not in s else (x["e"]+.05 if s["at"]=="end" else x["s"]+s["at"]);sfx(s["sfx"],at)
 m*=1-.5*np.minimum(1,np.convolve(abs(v),np.ones(9600)/9600,"same")*14);k=int(.8*R);m[-k:]*=np.linspace(1,0,k)
 z=np.clip((v*1.5+m+fx),-.98,.98);w=wave.open("mix.wav","wb");w.setparams((1,2,R,0,"NONE",""));w.writeframes((z*32767).astype("<i2").tobytes());w.close()
 h=R//30;e=np.sqrt((v[:N//h*h].reshape(-1,h)**2).mean(1));e=np.minimum(1,e/np.percentile(e[e>.01],85))
